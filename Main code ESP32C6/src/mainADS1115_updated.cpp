@@ -99,6 +99,10 @@ const float DETECT_TAU = 0.050f;
 const float CONNECT_POSITION = 0.30f;
 const float DISCONNECT_POSITION = 0.10f;
 
+// Low resistance / metal rejection
+const float LOW_CUTOFF_MV = 200.0f;
+const float LOW_REARM_MV  = 220.0f;
+
 const int32_t ADC_SATURATION_LIMIT = 30000;
 
 // Activity detection
@@ -941,8 +945,13 @@ void processSignal() {
         float rawPosition = (signalMV - openMV) / gap;
         float filteredPosition = (detectMV - openMV) / gap;
         bool changing = wasConnected
-            ? rawPosition <= DISCONNECT_POSITION
-            : rawPosition >= CONNECT_POSITION && filteredPosition >= CONNECT_POSITION;
+            ? (signalMV < LOW_CUTOFF_MV ||
+            rawPosition <= DISCONNECT_POSITION)
+
+            : (signalMV >= LOW_REARM_MV &&
+            detectMV >= LOW_REARM_MV &&
+            rawPosition >= CONNECT_POSITION &&
+            filteredPosition >= CONNECT_POSITION);
         if (!changing) {
             connectionPending = false;
         } else {
